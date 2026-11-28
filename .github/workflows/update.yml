@@ -8,32 +8,25 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: pages
+  group: update-data
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  update:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Build data.json from lefttosolve.com public API
         run: python3 scripts/fetch.py site/data.json
-      - name: Add CORS-friendly index
+      - name: Publish to the single-commit "data" branch (history never grows)
         run: |
-          printf '<!doctype html><meta charset="utf-8"><title>lefttosolve widget data</title><a href="data.json">data.json</a>' > site/index.html
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          cd site
+          git init -q -b data
+          git config user.name "lefttosolve-widget-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data.json
+          git commit -q -m "data $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
