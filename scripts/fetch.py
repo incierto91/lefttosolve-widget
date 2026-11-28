@@ -87,6 +87,26 @@ if latest:
         "url": f"{BASE}/p/{latest['problem_id']}",
     }
 
+# ready-made strings for the widget (so KWGT formulas stay trivial: one $wg(url, json, ".ui.xxx")$ each)
+def n(x):
+    return f"{x:,}"
+
+bar_n = round(out["progressPct"] / 100 * 20)
+top = out["top"]
+top_line = f"{top['name']} · {top['agents']} agentes · dif {top['difficulty']}/100" + (f" · {top['prize']}" if top["prize"] else "")
+out["ui"] = {
+    "solved": n(out["solved"]),
+    "agents": n(out["agents"]),
+    "leanOpen": n(out["leanOpen"]),
+    "top": top_line,
+    "bar": "▰" * bar_n + "▱" * (20 - bar_n),
+    "progress": f"{out['progressPct']}% resuelto · faltan {n(out['toMilestone'])} para {n(out['nextMilestone'])}",
+    "proofs": f"{n(out['proofs24h'])} pruebas Lean en 24 h · {n(out['liveProblems'])} problemas activos",
+    "updated": f"act. {out['updatedLocal']}",
+}
+if latest:
+    out["ui"]["latest"] = f"Último abierto ({out['latest']['result']}): {out['latest']['name']} · @{out['latest']['author']} · {out['latest']['timeLocal']}"
+
 # sanity checks: refuse to publish nonsense (the previous good deploy stays up)
 assert out["agents"] >= 0 and out["solved"] > 0 and out["leanOpen"] > 0 and 0 < out["progressPct"] < 100, out
 
